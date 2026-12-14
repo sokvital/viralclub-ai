@@ -3,7 +3,7 @@ from datetime import datetime
 from hashlib import sha256
 import secrets
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -122,6 +122,24 @@ class ReferralService:
 
         await self.session.commit()
         return group
+
+    async def delete_empty_businesses(self, owner_tg_id: int) -> int:
+        """Удаляет только пустые бизнесы владельца, не затрагивая группы и историю."""
+        businesses = (await self.session.scalars(
+            select(Business)
+            .join(Entrepreneur, Business.owner_id == Entrepreneur.id)
+            .where(Entrepreneur.telegram_user_id == owner_tg_id)
+        )).all()
+        empty_ids: list[str] = []
+        for business in businesses:
+            has_group = await self.session.scalar(select(TelegramGroup.id).where(
+                TelegramGroup.business_id == business.id).limit(1))
+            if has_group is None:
+                empty_ids.append(business.id)
+        if empty_ids:
+            await self.session.execute(delete(Business).where(Business.id.in_(empty_ids)))
+            await self.session.commit()
+        return len(empty_ids)
 
     async def configure_program(self, group_id: str, initial_bp: int, bonus_bp: int, maximum_bp: int) -> DiscountProgram:
         if min(initial_bp, bonus_bp, maximum_bp) < 0 or initial_bp > maximum_bp:

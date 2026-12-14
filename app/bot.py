@@ -8,7 +8,7 @@ from pathlib import Path
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandObject, Filter
-from aiogram.types import (BotCommand, BotCommandScopeAllGroupChats, ChatMemberUpdated,
+from aiogram.types import (BotCommand, BotCommandScopeAllGroupChats, BotCommandScopeAllPrivateChats, ChatMemberUpdated,
                            BufferedInputFile, CallbackQuery, InlineKeyboardButton,
                            InlineKeyboardMarkup, KeyboardButton, Message, ReplyKeyboardMarkup,
                            Update)
@@ -265,31 +265,42 @@ async def chat_id(message: Message) -> None:
     await message.answer(f"ID этой группы: `{message.chat.id}`", parse_mode="Markdown")
 
 
-@router.message(Command("connect"), F.chat.type.in_({"group", "supergroup"}))
-async def connect_group_from_chat(message: Message, bot: Bot) -> None:
-    """Подключает группу её фактическому создателю без ручной передачи ID в API."""
+@router.message(Command("claim_group"), F.chat.type == "private")
+async def claim_group(message: Message, command: CommandObject, bot: Bot) -> None:
+    """Приватно перепривязывает группу только оператору платформы и её создателю."""
+    if message.from_user is None or message.from_user.id != settings.platform_admin_telegram_id:
+        await message.answer("Эта команда доступна только оператору платформы.")
+        return
+    try:
+        chat_id = int(command.args or "")
+    except ValueError:
+        await message.answer("Укажите ID группы: /claim_group -1001234567890")
+        return
+    if not await verify_group_owner(bot, chat_id, message.from_user.id):
+        await message.answer("Вы должны быть создателем этой Telegram-группы.")
+        return
+    if not await verify_bot_can_invite(chat_id):
+        await message.answer("У бота нет прав администратора или права приглашать пользователей в этой группе.")
+        return
+    try:
+        chat = await bot.get_chat(chat_id)
+        async with SessionLocal() as session:
+            group = await ReferralService(session).connect_group_by_telegram_owner(
+                message.from_user.id, chat_id, chat.title or "", allow_reassign=True)
+    except TelegramAPIError:
+        await message.answer("Не удалось прочитать группу. Проверьте её ID и права бота.")
+        return
+    await message.answer(f"Группа «{group.title}» подключена к вашему бизнесу.")
+
+
+@router.message(Command("cleanup"), F.chat.type == "private")
+async def cleanup_empty_businesses(message: Message) -> None:
+    """Удаляет только пустые записи бизнеса текущего пользователя."""
     if message.from_user is None:
         return
-    if not await verify_group_owner(bot, message.chat.id, message.from_user.id):
-        await message.answer("Подключить группу может только её создатель в Telegram.")
-        return
-    if not await verify_bot_can_invite(message.chat.id):
-        await message.answer("Дайте боту права администратора и право приглашать пользователей.")
-        return
     async with SessionLocal() as session:
-        try:
-            group = await ReferralService(session).connect_group_by_telegram_owner(
-                message.from_user.id,
-                message.chat.id,
-                message.chat.title or "",
-                allow_reassign=(message.from_user.id == settings.platform_admin_telegram_id),
-            )
-        except PermissionError:
-            await message.answer(
-                "Эта группа уже подключена к другому владельцу. Перепривязка доступна только оператору платформы."
-            )
-            return
-    await message.answer(f"Группа «{group.title}» подключена. Теперь откройте ⚙️ Настройки в личном чате с ботом.")
+        deleted_count = await ReferralService(session).delete_empty_businesses(message.from_user.id)
+    await message.answer(f"Удалено пустых записей бизнеса: {deleted_count}.")
 
 
 @router.message(Command("my_id"), F.chat.type == "private")
@@ -747,8 +758,11 @@ async def run_polling() -> None:
     bot = Bot(settings.bot_token)
     await bot.set_my_commands([
         BotCommand(command="profile", description="Моя скидка и ссылка"),
-        BotCommand(command="connect", description="Подключить эту группу"),
     ], scope=BotCommandScopeAllGroupChats())
+    await bot.set_my_commands([
+        BotCommand(command="claim_group", description="Перепривязать группу"),
+        BotCommand(command="cleanup", description="Удалить пустые записи"),
+    ], scope=BotCommandScopeAllPrivateChats())
     content_task = asyncio.create_task(daily_content_loop(bot))
     try:
         await create_dispatcher().start_polling(bot, allowed_updates=["message", "chat_member", "callback_query"])

@@ -94,6 +94,17 @@ async def test_group_creator_can_reclaim_existing_group(session):
     assert await service.configure_program(group.id, 1000, 1, 2000)
 
 
+@pytest.mark.asyncio
+async def test_cleanup_removes_only_empty_businesses(session):
+    service = ReferralService(session)
+    connected_business = await service.create_business(300, "С группой")
+    await service.connect_group(connected_business.id, -100800, "Группа")
+    await service.create_business(300, "Пустой")
+
+    assert await service.delete_empty_businesses(300) == 1
+    assert len(await service.owned_groups(300)) == 1
+
+
 def test_profile_card_is_png():
     image = profile_card_image(301, 1, 2000)
     assert image.startswith(b"\x89PNG")
