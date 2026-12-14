@@ -18,7 +18,7 @@ class Entrepreneur(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     telegram_user_id: Mapped[int] = mapped_column(Integer, unique=True, index=True)
     api_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class Business(Base):
@@ -36,7 +36,7 @@ class TelegramGroup(Base):
     telegram_chat_id: Mapped[int] = mapped_column(Integer, unique=True, index=True)
     title: Mapped[str] = mapped_column(String(255), default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    connected_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class DiscountProgram(Base):
@@ -54,8 +54,8 @@ class Consent(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     telegram_user_id: Mapped[int] = mapped_column(Integer, index=True)
     policy_version: Mapped[str] = mapped_column(String(32))
-    accepted_at: Mapped[datetime] = mapped_column(DateTime, default=now)
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class CustomerProfile(Base):
@@ -76,8 +76,8 @@ class ReferralLink(Base):
     referrer_profile_id: Mapped[str] = mapped_column(ForeignKey("customer_profiles.id"), index=True)
     telegram_invite_link: Mapped[str] = mapped_column(String(512), unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class MembershipEvent(Base):
@@ -87,7 +87,7 @@ class MembershipEvent(Base):
     telegram_update_id: Mapped[int] = mapped_column(Integer, unique=True)
     telegram_user_id: Mapped[int] = mapped_column(Integer, index=True)
     event_type: Mapped[str] = mapped_column(String(16))
-    occurred_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class FirstMembership(Base):
@@ -97,7 +97,7 @@ class FirstMembership(Base):
     group_id: Mapped[str] = mapped_column(ForeignKey("telegram_groups.id"))
     telegram_user_id: Mapped[int] = mapped_column(Integer)
     joined_event_id: Mapped[str] = mapped_column(ForeignKey("membership_events.id"), unique=True)
-    joined_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class ReferralReward(Base):
@@ -112,7 +112,7 @@ class ReferralReward(Base):
     applied_bonus_bp: Mapped[int] = mapped_column(Integer)
     discount_before_bp: Mapped[int] = mapped_column(Integer)
     discount_after_bp: Mapped[int] = mapped_column(Integer)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class OutboxMessage(Base):
@@ -121,8 +121,8 @@ class OutboxMessage(Base):
     telegram_user_id: Mapped[int] = mapped_column(Integer, index=True)
     message_type: Mapped[str] = mapped_column(String(64))
     text: Mapped[str] = mapped_column(String(1000))
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
-    sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
 
 
@@ -154,7 +154,7 @@ class ContentSettings(Base):
     prompt: Mapped[str] = mapped_column(String(4000), default=DEFAULT_CONTENT_PROMPT)
     promoted_resource: Mapped[str] = mapped_column(String(128), default="@MBTI_testing_bot")
     keywords: Mapped[str] = mapped_column(String(500), default="MBTI, выбор профессии, университет, специальность")
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
 
 class ContentPublication(Base):
@@ -165,7 +165,7 @@ class ContentPublication(Base):
     slot_key: Mapped[str] = mapped_column(String(32))
     model: Mapped[str] = mapped_column(String(255))
     content: Mapped[str] = mapped_column(Text)
-    published_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class AIModelCatalogCache(Base):
@@ -173,4 +173,4 @@ class AIModelCatalogCache(Base):
     __tablename__ = "ai_model_catalog_cache"
     cache_day: Mapped[str] = mapped_column(String(10), primary_key=True)
     model_ids_json: Mapped[str] = mapped_column(Text)
-    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
