@@ -245,7 +245,17 @@ def became_left(event: ChatMemberUpdated) -> bool:
         event.new_chat_member.status in {"left", "kicked"}
 
 
-@router.message(Command("start"))
+@router.message(Command("start"), F.chat.type.in_({"group", "supergroup"}))
+@router.message(Command("consent"), F.chat.type.in_({"group", "supergroup"}))
+async def private_only_command_in_group(message: Message) -> None:
+    """Убирает личные команды из группы: согласие нельзя запрашивать публично."""
+    try:
+        await message.delete()
+    except TelegramAPIError:
+        pass
+
+
+@router.message(Command("start"), F.chat.type == "private")
 async def start(message: Message, command: CommandObject, bot: Bot) -> None:
     if command.args and command.args.startswith("profile_"):
         try:
@@ -322,10 +332,18 @@ async def profile(message: Message, bot: Bot) -> None:
         await send_private_cabinet(bot, message.from_user.id, message.chat.id)  # type: ignore[union-attr]
     except TelegramForbiddenError:
         # Telegram не даёт написать пользователю, пока он ни разу не открыл личный чат с ботом.
-        await message.answer("Сначала откройте личный чат с ботом и отправьте /start.")
+        # Не сообщаем об этом публично: личные шаги участника не должны быть видны группе.
+        try:
+            await message.delete()
+        except TelegramAPIError:
+            pass
         return
     except LookupError:
-        await message.answer("Для этой группы программа пока не подключена.")
+        # Не показываем служебную ошибку всем участникам группы.
+        try:
+            await message.delete()
+        except TelegramAPIError:
+            pass
         return
     try:
         await message.delete()
@@ -346,7 +364,7 @@ async def menu(message: Message) -> None:
         pass
 
 
-@router.message(Command("consent"))
+@router.message(Command("consent"), F.chat.type == "private")
 async def consent(message: Message) -> None:
     async with SessionLocal() as session:
         await ReferralService(session).accept_consent(message.from_user.id, "v1")  # type: ignore[union-attr]

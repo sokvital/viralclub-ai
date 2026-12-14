@@ -1,5 +1,7 @@
 # ViralClub AI
 
+<img src="avatar/ViralClub.png" alt="Логотип ViralClub AI" width="144">
+
 ## 🚀 Превращайте участников Telegram-группы в двигатель роста
 
 **ViralClub AI** — Telegram-бот для вирусного привлечения и удержания
