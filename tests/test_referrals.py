@@ -76,6 +76,20 @@ async def test_group_gets_isolated_content_settings(session):
     assert content.posts_per_day == 1
 
 
+@pytest.mark.asyncio
+async def test_group_creator_can_reclaim_existing_group(session):
+    service = ReferralService(session)
+    old_business = await service.create_business(100, "Старый бизнес")
+    group = await service.connect_group(old_business.id, -100700, "Старая группа")
+
+    claimed = await service.connect_group_by_telegram_owner(200, -100700, "Новая группа")
+
+    assert claimed.id == group.id
+    assert claimed.title == "Новая группа"
+    assert (await service.owned_groups(200))[0].id == group.id
+    assert await service.configure_program(group.id, 1000, 1, 2000)
+
+
 def test_profile_card_is_png():
     image = profile_card_image(301, 1, 2000)
     assert image.startswith(b"\x89PNG")

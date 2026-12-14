@@ -77,6 +77,45 @@ class ReferralService:
         await self.session.commit()
         return group
 
+    async def connect_group_by_telegram_owner(self, owner_tg_id: int, chat_id: int,
+                                               title: str) -> TelegramGroup:
+        """Подключает группу владельцу, подтверждённому Telegram на уровне bot handler.
+
+        Если группа была записана за устаревшей записью владельца, сохраняет её
+        историю и программу, но передаёт управление фактическому создателю чата.
+        """
+        owner = await self.session.scalar(select(Entrepreneur).where(
+            Entrepreneur.telegram_user_id == owner_tg_id))
+        if owner is None:
+            owner = Entrepreneur(telegram_user_id=owner_tg_id)
+            self.session.add(owner)
+            await self.session.flush()
+
+        business = await self.session.scalar(select(Business).where(Business.owner_id == owner.id))
+        if business is None:
+            business = Business(owner_id=owner.id, name=title or "Telegram-группа")
+            self.session.add(business)
+            await self.session.flush()
+
+        group = await self.session.scalar(select(TelegramGroup).where(
+            TelegramGroup.telegram_chat_id == chat_id))
+        if group is None:
+            group = TelegramGroup(business_id=business.id, telegram_chat_id=chat_id, title=title)
+            self.session.add(group)
+            await self.session.flush()
+            self.session.add(DiscountProgram(group_id=group.id))
+        else:
+            group.business_id = business.id
+            group.title = title
+            group.is_active = True
+            program = await self.session.scalar(select(DiscountProgram).where(
+                DiscountProgram.group_id == group.id))
+            if program is None:
+                self.session.add(DiscountProgram(group_id=group.id))
+
+        await self.session.commit()
+        return group
+
     async def configure_program(self, group_id: str, initial_bp: int, bonus_bp: int, maximum_bp: int) -> DiscountProgram:
         if min(initial_bp, bonus_bp, maximum_bp) < 0 or initial_bp > maximum_bp:
             raise ValueError("Некорректные параметры скидки")

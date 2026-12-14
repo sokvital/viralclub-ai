@@ -34,34 +34,18 @@ LOG_LEVEL=INFO
 
 ## Первичное подключение Telegram-группы
 
-ID не добавляются в Railway Variables. Они передаются один раз в HTTP API
-развёрнутого приложения и сохраняются в его базе данных.
+ID не добавляются в Railway Variables. Они сохраняются в базе данных при
+подключении группы.
 
 1. Добавьте бота в нужную группу администратором с правом приглашать пользователей.
-2. В личном чате с ботом отправьте `/my_id` и скопируйте свой Telegram ID.
-3. В группе отправьте `/chat_id` и скопируйте ID группы.
-4. На своём компьютере откройте PowerShell и выполните, заменив значения ID и домен Railway:
-
-```powershell
-$api = "https://ВАШ-ДОМЕН.up.railway.app/api/v1"
-$ownerId = ВАШ_TELEGRAM_ID
-$chatId = ID_ГРУППЫ
-
-$business = Invoke-RestMethod -Method Post -Uri "$api/businesses" `
-  -ContentType "application/json" `
-  -Body (@{ owner_telegram_user_id = $ownerId; name = "Мой бизнес" } | ConvertTo-Json)
-
-$headers = @{ "X-API-Key" = $business.api_key }
-
-Invoke-RestMethod -Method Post -Uri "$api/businesses/$($business.id)/groups" `
-  -Headers $headers -ContentType "application/json" `
-  -Body (@{ telegram_chat_id = $chatId; title = "Моя группа" } | ConvertTo-Json)
-```
-
-Не публикуйте значение `$business.api_key`: это ключ владельца программы.
-После успешного ответа отправьте в группе `/menu`. Появится кнопка
+2. Создатель группы отправляет в ней одну команду: `/connect`.
+3. Бот проверяет права создателя через Telegram, подключает или безопасно
+   перепривязывает группу к нему. История программы при этом сохраняется.
+4. Отправьте в группе `/menu`. Появится кнопка
 `💳 Моя скидка и ссылка`; профиль каждого участника открывается только в его
 личном чате с ботом.
+
+Команды `/my_id` и `/chat_id` оставлены для диагностики и HTTP API будущего PWA.
 
 ## Настройки владельца
 

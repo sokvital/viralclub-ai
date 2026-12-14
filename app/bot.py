@@ -22,7 +22,7 @@ from app.db import SessionLocal
 from app.models import ContentSettings, CustomerProfile, DiscountProgram, ReferralLink, TelegramGroup
 from app.services import ReferralService
 from app.outbox import deliver_pending_notifications
-from app.telegram_gateway import verify_group_owner
+from app.telegram_gateway import verify_bot_can_invite, verify_group_owner
 from app.ai_content import (ContentGenerationError, daily_content_loop, publication_hours,
                             publish_group_post, publish_owner_post)
 
@@ -263,6 +263,23 @@ async def start(message: Message, command: CommandObject, bot: Bot) -> None:
 async def chat_id(message: Message) -> None:
     """Показывает ID группы владельцу для безопасного подключения программы."""
     await message.answer(f"ID этой группы: `{message.chat.id}`", parse_mode="Markdown")
+
+
+@router.message(Command("connect"), F.chat.type.in_({"group", "supergroup"}))
+async def connect_group_from_chat(message: Message, bot: Bot) -> None:
+    """Подключает группу её фактическому создателю без ручной передачи ID в API."""
+    if message.from_user is None:
+        return
+    if not await verify_group_owner(bot, message.chat.id, message.from_user.id):
+        await message.answer("Подключить группу может только её создатель в Telegram.")
+        return
+    if not await verify_bot_can_invite(message.chat.id):
+        await message.answer("Дайте боту права администратора и право приглашать пользователей.")
+        return
+    async with SessionLocal() as session:
+        group = await ReferralService(session).connect_group_by_telegram_owner(
+            message.from_user.id, message.chat.id, message.chat.title or "")
+    await message.answer(f"Группа «{group.title}» подключена. Теперь откройте ⚙️ Настройки в личном чате с ботом.")
 
 
 @router.message(Command("my_id"), F.chat.type == "private")
@@ -720,6 +737,7 @@ async def run_polling() -> None:
     bot = Bot(settings.bot_token)
     await bot.set_my_commands([
         BotCommand(command="profile", description="Моя скидка и ссылка"),
+        BotCommand(command="connect", description="Подключить эту группу"),
     ], scope=BotCommandScopeAllGroupChats())
     content_task = asyncio.create_task(daily_content_loop(bot))
     try:
