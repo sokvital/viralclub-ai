@@ -277,8 +277,18 @@ async def connect_group_from_chat(message: Message, bot: Bot) -> None:
         await message.answer("Дайте боту права администратора и право приглашать пользователей.")
         return
     async with SessionLocal() as session:
-        group = await ReferralService(session).connect_group_by_telegram_owner(
-            message.from_user.id, message.chat.id, message.chat.title or "")
+        try:
+            group = await ReferralService(session).connect_group_by_telegram_owner(
+                message.from_user.id,
+                message.chat.id,
+                message.chat.title or "",
+                allow_reassign=(message.from_user.id == settings.platform_admin_telegram_id),
+            )
+        except PermissionError:
+            await message.answer(
+                "Эта группа уже подключена к другому владельцу. Перепривязка доступна только оператору платформы."
+            )
+            return
     await message.answer(f"Группа «{group.title}» подключена. Теперь откройте ⚙️ Настройки в личном чате с ботом.")
 
 

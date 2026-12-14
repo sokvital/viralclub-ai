@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     log_level: str = "DEBUG"
     privacy_policy_url: str = "https://example.com/privacy"
     data_retention_days: int = 365
+    # Telegram ID оператора платформы. Только он может перепривязать уже
+    # подключённую группу после дополнительной проверки прав создателя группы.
+    platform_admin_telegram_id: int | None = None
     openrouter_api_key: str = ""
     openrouter_models: str = (
         "meta/muse-ember-1.1:free,nvidia/nemotron-3-ultra-550b-a55b:free,"

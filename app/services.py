@@ -78,12 +78,21 @@ class ReferralService:
         return group
 
     async def connect_group_by_telegram_owner(self, owner_tg_id: int, chat_id: int,
-                                               title: str) -> TelegramGroup:
+                                               title: str, *, allow_reassign: bool = False) -> TelegramGroup:
         """Подключает группу владельцу, подтверждённому Telegram на уровне bot handler.
 
-        Если группа была записана за устаревшей записью владельца, сохраняет её
-        историю и программу, но передаёт управление фактическому создателю чата.
+        Уже подключённую группу нельзя передать другому владельцу без явного
+        разрешения оператора платформы. История и программа при передаче не теряются.
         """
+        group = await self.session.scalar(select(TelegramGroup).where(
+            TelegramGroup.telegram_chat_id == chat_id))
+        if group is not None:
+            current_business = await self.session.get(Business, group.business_id)
+            current_owner = (await self.session.get(Entrepreneur, current_business.owner_id)
+                             if current_business is not None else None)
+            if (current_owner is None or current_owner.telegram_user_id != owner_tg_id) and not allow_reassign:
+                raise PermissionError("Группа уже подключена к другому владельцу")
+
         owner = await self.session.scalar(select(Entrepreneur).where(
             Entrepreneur.telegram_user_id == owner_tg_id))
         if owner is None:
@@ -97,8 +106,6 @@ class ReferralService:
             self.session.add(business)
             await self.session.flush()
 
-        group = await self.session.scalar(select(TelegramGroup).where(
-            TelegramGroup.telegram_chat_id == chat_id))
         if group is None:
             group = TelegramGroup(business_id=business.id, telegram_chat_id=chat_id, title=title)
             self.session.add(group)

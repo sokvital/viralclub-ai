@@ -82,7 +82,11 @@ async def test_group_creator_can_reclaim_existing_group(session):
     old_business = await service.create_business(100, "Старый бизнес")
     group = await service.connect_group(old_business.id, -100700, "Старая группа")
 
-    claimed = await service.connect_group_by_telegram_owner(200, -100700, "Новая группа")
+    with pytest.raises(PermissionError):
+        await service.connect_group_by_telegram_owner(200, -100700, "Новая группа")
+
+    claimed = await service.connect_group_by_telegram_owner(
+        200, -100700, "Новая группа", allow_reassign=True)
 
     assert claimed.id == group.id
     assert claimed.title == "Новая группа"
