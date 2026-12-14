@@ -1,0 +1,11 @@
+.venv/
+.env
+__pycache__/
+*.py[cod]
+*.db
+logs/
+.pytest_cache/
+pytest-cache-files-*/
+
+# Незавершённый вложенный Git-репозиторий без рабочих файлов.
+ViralClub-AI/

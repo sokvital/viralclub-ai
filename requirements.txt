@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+aiogram
+sqlalchemy[asyncio]
+aiosqlite
+asyncpg
+alembic
+pydantic-settings
+qrcode[pil]
+httpx

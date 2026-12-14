@@ -1,0 +1,14 @@
+[project]
+name = "viralclub-ai"
+version = "0.1.0"
+description = "MVP реферальной программы Telegram-групп"
+requires-python = ">=3.11"
+dependencies = ["fastapi", "uvicorn[standard]", "aiogram", "sqlalchemy[asyncio]", "aiosqlite", "asyncpg", "pydantic-settings", "qrcode[pil]", "httpx"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
