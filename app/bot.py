@@ -276,21 +276,26 @@ async def claim_group(message: Message, command: CommandObject, bot: Bot) -> Non
     except ValueError:
         await message.answer("Укажите ID группы: /claim_group -1001234567890")
         return
-    if not await verify_group_owner(bot, chat_id, message.from_user.id):
-        await message.answer("Вы должны быть создателем этой Telegram-группы.")
-        return
-    if not await verify_bot_can_invite(chat_id):
-        await message.answer("У бота нет прав администратора или права приглашать пользователей в этой группе.")
-        return
+    progress = await message.answer("⏳ Проверяю права и подключаю группу…")
     try:
-        chat = await bot.get_chat(chat_id)
+        is_owner = await asyncio.wait_for(
+            verify_group_owner(bot, chat_id, message.from_user.id), timeout=12)
+        if not is_owner:
+            await progress.edit_text("Вы должны быть создателем этой Telegram-группы.")
+            return
+        can_invite = await asyncio.wait_for(verify_bot_can_invite(chat_id), timeout=12)
+        if not can_invite:
+            await progress.edit_text(
+                "У бота нет прав администратора или права приглашать пользователей в этой группе.")
+            return
+        chat = await asyncio.wait_for(bot.get_chat(chat_id), timeout=12)
         async with SessionLocal() as session:
             group = await ReferralService(session).connect_group_by_telegram_owner(
                 message.from_user.id, chat_id, chat.title or "", allow_reassign=True)
-    except TelegramAPIError:
-        await message.answer("Не удалось прочитать группу. Проверьте её ID и права бота.")
+    except (TelegramAPIError, TimeoutError):
+        await progress.edit_text("Не удалось прочитать группу за 12 секунд. Проверьте её ID и права бота.")
         return
-    await message.answer(f"Группа «{group.title}» подключена к вашему бизнесу.")
+    await progress.edit_text(f"✅ Группа «{group.title}» подключена к вашему бизнесу.")
 
 
 @router.message(Command("cleanup"), F.chat.type == "private")
