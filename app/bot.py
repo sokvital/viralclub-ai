@@ -407,6 +407,12 @@ async def owner_reply_settings(message: Message) -> None:
     await message.answer("⚙️ Выберите группу для настройки скидок:", reply_markup=keyboard)
 
 
+@router.message(Command("settings"), F.chat.type == "private")
+async def owner_settings_command(message: Message) -> None:
+    """Открывает те же настройки из стандартного меню команд Telegram."""
+    await owner_reply_settings(message)
+
+
 @router.callback_query(F.data == "owner:settings")
 async def owner_settings_entry(callback: CallbackQuery) -> None:
     async with SessionLocal() as session:
@@ -782,8 +788,7 @@ async def run_polling() -> None:
         BotCommand(command="profile", description="Моя скидка и ссылка"),
     ], scope=BotCommandScopeAllGroupChats())
     await bot.set_my_commands([
-        BotCommand(command="claim_group", description="Перепривязать группу"),
-        BotCommand(command="cleanup", description="Удалить пустые записи"),
+        BotCommand(command="settings", description="Настройки группы"),
     ], scope=BotCommandScopeAllPrivateChats())
     content_task = asyncio.create_task(daily_content_loop(bot))
     try:
