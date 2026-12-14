@@ -105,6 +105,15 @@ async def test_cleanup_removes_only_empty_businesses(session):
     assert len(await service.owned_groups(300)) == 1
 
 
+@pytest.mark.asyncio
+async def test_supergroup_id_is_supported(session):
+    service = ReferralService(session)
+    business = await service.create_business(400, "Тест")
+    group = await service.connect_group(business.id, -1005632901992, "Супергруппа")
+
+    assert group.telegram_chat_id == -1005632901992
+
+
 def test_profile_card_is_png():
     image = profile_card_image(301, 1, 2000)
     assert image.startswith(b"\x89PNG")

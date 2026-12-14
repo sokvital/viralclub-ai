@@ -31,23 +31,6 @@
 точно в базисных пунктах без `float`, а личные ссылки и скидки не публикуются
 в группе. AI-модуль умеет готовить рекламные посты для выбранного ресурса.
 
-## Развёртывание на Railway
-
-Полная инструкция по Docker, Volume и PostgreSQL: [DEPLOY.md](DEPLOY.md).
-
-В Railway откройте сервис → **Variables** и задайте как минимум:
-
-```text
-BOT_TOKEN=токен_из_BotFather
-DATABASE_URL=sqlite+aiosqlite:////data/viralclub.db
-PRIVACY_POLICY_URL=https://ваш-домен.example/privacy
-LOG_LEVEL=INFO
-PLATFORM_ADMIN_TELEGRAM_ID=ваш_Telegram_ID
-```
-
-Для SQLite подключите Railway Volume в `/data`. После успешного deploy откройте
-`https://<ваш-домен>.up.railway.app/health`: ожидаемый ответ — `{"status":"ok"}`.
-
 ## Первичное подключение Telegram-группы
 
 ID не добавляются в Railway Variables. Они сохраняются в базе данных при

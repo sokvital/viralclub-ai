@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -16,7 +16,7 @@ class Base(DeclarativeBase):
 class Entrepreneur(Base):
     __tablename__ = "entrepreneurs"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    telegram_user_id: Mapped[int] = mapped_column(Integer, unique=True, index=True)
+    telegram_user_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
     api_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -33,7 +33,7 @@ class TelegramGroup(Base):
     __tablename__ = "telegram_groups"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     business_id: Mapped[str] = mapped_column(ForeignKey("businesses.id"), index=True)
-    telegram_chat_id: Mapped[int] = mapped_column(Integer, unique=True, index=True)
+    telegram_chat_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
     title: Mapped[str] = mapped_column(String(255), default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -52,7 +52,7 @@ class DiscountProgram(Base):
 class Consent(Base):
     __tablename__ = "consents"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    telegram_user_id: Mapped[int] = mapped_column(Integer, index=True)
+    telegram_user_id: Mapped[int] = mapped_column(BigInteger, index=True)
     policy_version: Mapped[str] = mapped_column(String(32))
     accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -63,7 +63,7 @@ class CustomerProfile(Base):
     __table_args__ = (UniqueConstraint("group_id", "telegram_user_id"),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     group_id: Mapped[str] = mapped_column(ForeignKey("telegram_groups.id"), index=True)
-    telegram_user_id: Mapped[int] = mapped_column(Integer, index=True)
+    telegram_user_id: Mapped[int] = mapped_column(BigInteger, index=True)
     discount_bp: Mapped[int] = mapped_column(Integer)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
@@ -84,8 +84,8 @@ class MembershipEvent(Base):
     __tablename__ = "membership_events"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     group_id: Mapped[str] = mapped_column(ForeignKey("telegram_groups.id"), index=True)
-    telegram_update_id: Mapped[int] = mapped_column(Integer, unique=True)
-    telegram_user_id: Mapped[int] = mapped_column(Integer, index=True)
+    telegram_update_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    telegram_user_id: Mapped[int] = mapped_column(BigInteger, index=True)
     event_type: Mapped[str] = mapped_column(String(16))
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -95,7 +95,7 @@ class FirstMembership(Base):
     __table_args__ = (UniqueConstraint("group_id", "telegram_user_id"),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     group_id: Mapped[str] = mapped_column(ForeignKey("telegram_groups.id"))
-    telegram_user_id: Mapped[int] = mapped_column(Integer)
+    telegram_user_id: Mapped[int] = mapped_column(BigInteger)
     joined_event_id: Mapped[str] = mapped_column(ForeignKey("membership_events.id"), unique=True)
     joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -106,7 +106,7 @@ class ReferralReward(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     group_id: Mapped[str] = mapped_column(ForeignKey("telegram_groups.id"))
     referrer_profile_id: Mapped[str] = mapped_column(ForeignKey("customer_profiles.id"))
-    invitee_telegram_user_id: Mapped[int] = mapped_column(Integer)
+    invitee_telegram_user_id: Mapped[int] = mapped_column(BigInteger)
     first_membership_id: Mapped[str] = mapped_column(ForeignKey("first_memberships.id"), unique=True)
     requested_bonus_bp: Mapped[int] = mapped_column(Integer)
     applied_bonus_bp: Mapped[int] = mapped_column(Integer)
@@ -118,7 +118,7 @@ class ReferralReward(Base):
 class OutboxMessage(Base):
     __tablename__ = "outbox_messages"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    telegram_user_id: Mapped[int] = mapped_column(Integer, index=True)
+    telegram_user_id: Mapped[int] = mapped_column(BigInteger, index=True)
     message_type: Mapped[str] = mapped_column(String(64))
     text: Mapped[str] = mapped_column(String(1000))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
