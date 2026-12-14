@@ -337,12 +337,11 @@ async def profile(message: Message, bot: Bot) -> None:
 @router.message(Command("menu"), F.chat.type.in_({"group", "supergroup"}))
 async def menu(message: Message) -> None:
     """Включает единственную Reply-кнопку профиля для участников этой группы."""
-    # Telegram получает Reply-клавиатуру только вместе с сообщением. Сразу удаляем
-    # оба служебных сообщения: клавиатура остаётся в чате, а переписка не засоряется.
-    menu_message = await message.answer("Меню профиля подключено.", reply_markup=GROUP_MENU)
+    # Reply-клавиатура Telegram живёт вместе с сообщением бота. Сообщение оставляем,
+    # иначе мобильный клиент скрывает кнопку сразу после его удаления.
+    await message.answer("💳 Меню профиля активно.", reply_markup=GROUP_MENU)
     try:
         await message.delete()
-        await menu_message.delete()
     except TelegramAPIError:
         pass
 
